@@ -30,7 +30,7 @@ Head resolves every page as defaults, then route `withHead()` metadata, then run
 - **Head's own builders cover** Article, BlogPosting, Event, Product, Offer, AggregateRating, Brand, BreadcrumbList, FAQPage, ItemList, ImageObject, Organization, Person, Place, ProfilePage, SoftwareApplication, WebApplication, WebPage, WebSite. Add a schema type here only when Google supports the rich result and an app needs it.
 - **`og:url`** belongs to head since 0.6 (it falls back to the canonical); `tests/Feature/OgUrlTest.php` only guards that behaviour.
 - **FAQPage** was dropped in 0.5: Google retired the rich result in May 2026.
-- **Tests**: Testbench + Pest 4 with real head classes, no mocks. `tests/TestCase.php` has `headRoute()` and `withSeoConfig()`; `tests/Pest.php` has `jsonLdBlocks()`.
+- **Tests**: Testbench + Pest 5 with real head classes, no mocks. `tests/TestCase.php` has `headRoute()` and `withSeoConfig()`; `tests/Pest.php` has `jsonLdBlocks()`.
 
 ## Usage in Consuming Apps
 

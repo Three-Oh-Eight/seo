@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 - 2026-12-27
+
+### Changed
+
+- The test suite runs on Pest 5, so the package can be developed on PHP 8.6. No changes for applications.
+
 ## 0.6.0 - 2026-12-27
 
 Moves to laravel/head 0.4, which now covers part of what this package added.
