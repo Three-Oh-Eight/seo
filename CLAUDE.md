@@ -4,47 +4,46 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-`three_oh_eight/seo` — a lean, Laravel-native SEO tag management package. A pure PHP library with Blade views.
+`three_oh_eight/seo`: a thin add-on for `laravel/head`. Head renders the page head and owns the cascade; this package only adds what head lacks.
 
 ## Package Details
 
 - **Namespace**: `ThreeOhEight\Seo`
-- **Requires**: PHP 8.5+, Laravel 12/13 (illuminate/support, illuminate/view)
-- **Auto-discovered**: Service provider and `Seo` facade registered via composer.json `extra.laravel`
+- **Requires**: PHP 8.5+, `illuminate/*` ^13.17, `laravel/head` ~0.4.0
+- **Auto-discovered**: `SeoServiceProvider` via composer.json `extra.laravel` (head's own provider is auto-discovered too)
+- **Rule**: build only on head's public extension points (`TagRegistry::extend` / `Head::extend`, `Schema::register`, `Head` macros, container bindings). Never copy head's code.
 
 ## Architecture
 
-The package is small (~20 source files) with a clear flow:
+Head resolves every page as defaults, then route `withHead()` metadata, then runtime `Head::` calls. `SeoServiceProvider` wires in:
 
-1. **`SeoServiceProvider`** registers a scoped `Seo` instance per request, hydrated with `SeoDefaults` from `config/seo.php`; also registers the `Route::seo()` macro and the `seo` middleware alias
-2. **`Seo`** (main service) — fluent API to set title, description, robots, canonical, image, OG, Twitter, and JSON-LD. Renders HTML output via `SeoOutput`; `toArray()` exposes all resolved values. Macroable and Conditionable (`when`/`unless`)
-3. **`SeoData`** — mutable DTO holding per-page overrides (title, description, robots, canonical, image, OG/Twitter-specific titles/descriptions, JSON-LD blocks)
-4. **`SeoDefaults`** — readonly value object for site-wide defaults from config. Fallback when `SeoData` properties are null
-5. **Proxies** — `OpenGraphProxy` and `TwitterProxy` allow `Seo::og()->title()` / `Seo::twitter()->title()` for platform-specific overrides, returning the `Seo` instance for chaining
-6. **JSON-LD** — `JsonLdBlock` (single schema item) + `JsonLdCollection` (renders single or `@graph` array). Blocks are added via `Seo::jsonLd('Type')`
-7. **Blade components** — `<x-seo::tags />` renders everything; individual `<x-seo::meta />`, `<x-seo::opengraph />`, `<x-seo::twitter />`, `<x-seo::json-ld />` also available
+1. **Config defaults**: `config/seo.php` is pushed into `Head::defaults()` on the head manager's first resolve (`callAfterResolving(HeadManager)`). The configured fallback title is pre-composed with the suffix because head renders a default title exactly.
+2. **Head macros**: `Head::from(Seoable)` and `Head::canonicalWithout(array)` (uses `CanonicalUrl::without()` and `seo.canonical_strip`).
+3. **Schema types** (`src/Schema`): `SoftwareApplication` (extends head's builder and replaces it on the factory, adding nullable setters, `price()`, `review()` and `softwareVersion()`), `WebApplication` (subclass of ours, so not an instance of head's `WebApplication`), `QaPage` (`#[SchemaType('QAPage')]`), `Question`, `Answer`, registered with `Schema::register()` so they resolve as `Schema::softwareApplication()` etc. Setters skip null and empty input via `Schema\Concerns\SetsFilledValues`, because head's validator throws on empty values outside production. `Question::toArray()` derives `answerCount`.
+4. **`Seoable` / `HasSeo`**: models describe themselves with `toSeo(HeadManager $head)`.
+5. **`WithSeo`**: Livewire `renderingWithSeo()` hook; calls the component's `seo(HeadManager)` or applies every public Seoable property.
+6. **MCP server card**: opt-in `/.well-known/mcp*` routes served by `Http\ServerCardController` from `seo.server_card.card`.
 
 ## Key Design Decisions
 
-- **Scoped binding**: `Seo` is scoped (not singleton) — fresh instance per request, safe for Octane
-- **Cascade fallback**: Runtime data → route-level metadata → defaults from config, resolved field by field
-- **Route-level metadata**: `Route::get(...)->seo(title: ..., description: ..., robots: ..., canonical: ..., noindex: ..., ogType: ...)` or `Route::group(['seo' => [...]], ...)` (plain scalars only). Values are stored in the route action and survive `route:cache`
-- **Title construction**: Page title + separator + site name (e.g. "Dashboard - Acme"). When no page title, renders site name alone. `title('X', exact: true)` skips the separator formatting
-- **Robots**: `robots()` accepts a string, a `RobotsRule` enum case, or a mixed array of both
-- **Auto-canonical**: Enabled by default via config; uses `url()->current()`
+- **Octane**: head keeps per-request state in a scoped binding; everything here is registered once per app.
+- **Head's own builders cover** Article, BlogPosting, Event, Product, Offer, AggregateRating, Brand, BreadcrumbList, FAQPage, ItemList, ImageObject, Organization, Person, Place, ProfilePage, SoftwareApplication, WebApplication, WebPage, WebSite. Add a schema type here only when Google supports the rich result and an app needs it.
+- **`og:url`** belongs to head since 0.6 (it falls back to the canonical); `tests/Feature/OgUrlTest.php` only guards that behaviour.
+- **FAQPage** was dropped in 0.5: Google retired the rich result in May 2026.
+- **Tests**: Testbench + Pest 4 with real head classes, no mocks. `tests/TestCase.php` has `headRoute()` and `withSeoConfig()`; `tests/Pest.php` has `jsonLdBlocks()`.
 
 ## Usage in Consuming Apps
 
 ```php
-// In a controller or Livewire component
-Seo::title('Dashboard')->description('Your overview');
-Seo::noindex(); // auth pages
-Seo::jsonLd('Organization')->title('Acme')->value('url', 'https://acme.test');
+Route::get('/pricing', PricingController::class)->withHead(title: 'Pricing');
 
-// In layout blade
-<x-seo::tags />
+Head::from($post);
+Head::schema(Schema::softwareApplication()->name('App')->price(0, 'EUR'));
+
+// layout
+@head
 ```
 
 ## Config
 
-Publish with `php artisan vendor:publish --tag=seo-config`. All keys in `config/seo.php` map directly to `SeoDefaults` constructor params (snake_case config → camelCase property).
+Publish with `php artisan vendor:publish --tag=seo-config`. Keys: `site_name`, `separator`, `title`, `description`, `auto_canonical`, `robots`, `og_type`, `og_image`, `twitter_card`, `twitter_image`, `twitter_site`, `canonical_strip`, `server_card`.

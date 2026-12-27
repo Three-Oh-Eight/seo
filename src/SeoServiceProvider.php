@@ -6,7 +6,6 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Head\Facades\Schema;
 use Laravel\Head\HeadBuilder;
 use Laravel\Head\HeadManager;
-use Laravel\Head\TagRegistry;
 use ThreeOhEight\Seo\Contracts\Seoable;
 use ThreeOhEight\Seo\Http\ServerCardController;
 use ThreeOhEight\Seo\Schema\Answer;
@@ -14,7 +13,6 @@ use ThreeOhEight\Seo\Schema\QaPage;
 use ThreeOhEight\Seo\Schema\Question;
 use ThreeOhEight\Seo\Schema\SoftwareApplication;
 use ThreeOhEight\Seo\Schema\WebApplication;
-use ThreeOhEight\Seo\Tags\OgUrl;
 
 /**
  * Thin add-on on top of laravel/head. Head resolves every page as
@@ -33,11 +31,6 @@ class SeoServiceProvider extends ServiceProvider
         $this->callAfterResolving(HeadManager::class, function (HeadManager $head): void {
             $head->defaults(fn (HeadBuilder $defaults) => $this->applyConfigDefaults($defaults));
         });
-
-        // Same registry Head::extend() writes to, hooked on the singleton
-        // itself so the builder is added exactly once, even when the head
-        // manager is re-resolved.
-        $this->callAfterResolving(TagRegistry::class, fn (TagRegistry $tags) => $tags->extend(OgUrl::class));
     }
 
     public function boot(): void
@@ -54,9 +47,9 @@ class SeoServiceProvider extends ServiceProvider
     }
 
     /**
-     * Typed builders for rich results head does not ship, available as
-     * Schema::softwareApplication(), webApplication(), qaPage(), question()
-     * and answer().
+     * Typed builders available as Schema::softwareApplication(),
+     * webApplication(), qaPage(), question() and answer(). The first two
+     * replace head's own builders of the same name.
      */
     private function registerSchemaTypes(): void
     {

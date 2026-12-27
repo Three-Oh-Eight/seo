@@ -46,7 +46,7 @@ it('renders config defaults, route metadata, a HasSeo model and a schema type in
         ->toContain('<meta property="og:site_name" content="TestSite">')
         ->toContain('<meta property="og:image" content="https://cdn.test/og.png">')
         ->toContain('<meta name="twitter:site" content="@testsite">')
-        // og:url extension
+        // head's og:url, from the default canonical
         ->toContain('<meta property="og:url" content="https://localhost/apps/payflo">');
 
     expect(jsonLdBlocks($html))->toBe([[

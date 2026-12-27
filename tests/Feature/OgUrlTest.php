@@ -3,6 +3,8 @@
 use Laravel\Head\Facades\Head;
 use Laravel\Head\HeadManager;
 
+// Head renders og:url itself; these guard it against our defaults and macros.
+
 it('renders og:url from the automatic canonical', function () {
     $array = null;
     $this->headRoute('/plain', function () use (&$array) {
@@ -12,7 +14,7 @@ it('renders og:url from the automatic canonical', function () {
     $this->get('/plain?utm_source=news')
         ->assertSee('<meta property="og:url" content="https://localhost/plain">', false);
 
-    expect($array['ogUrl'])->toBe('https://localhost/plain');
+    expect($array['openGraph']['url'])->toBe('https://localhost/plain');
 });
 
 it('follows an explicit canonical', function () {
@@ -47,21 +49,6 @@ it('lets a route og url override the default', function () {
         ->and($html)->toContain('<meta property="og:url" content="https://example.com/route-share">');
 });
 
-it('can be turned off per route', function () {
-    $this->headRoute('/page')->withHead(extensions: ['ogUrl' => false]);
-
-    $this->get('/page')
-        ->assertSee('rel="canonical"', false)
-        ->assertDontSee('og:url', false);
-});
-
-it('can be turned off in config', function () {
-    config()->set('seo.og_url', false);
-    $this->headRoute('/page');
-
-    $this->get('/page')->assertDontSee('og:url', false);
-});
-
 it('renders nothing without a canonical url', function () {
     $this->withSeoConfig(['auto_canonical' => false]);
     $this->headRoute('/page');
@@ -74,9 +61,7 @@ it('renders exactly one og url after head is re-resolved', function () {
 
     expect(substr_count($this->get('/page')->assertOk()->getContent(), 'property="og:url"'))->toBe(1);
 
-    // Octane and the test harness rebuild the manager (and its tag registry); the hook must not stack up.
-    $this->app->forgetInstance(HeadManager::class);
-    Head::clearResolvedInstance();
+    // Octane and the test harness rebuild the manager; the config defaults must not stack up.
     $this->app->forgetInstance(HeadManager::class);
     Head::clearResolvedInstance();
 
@@ -84,13 +69,4 @@ it('renders exactly one og url after head is re-resolved', function () {
 
     expect(substr_count($html, 'property="og:url"'))->toBe(1)
         ->and($html)->toContain('<meta property="og:url" content="https://localhost/page">');
-});
-
-it('renders nothing on pages without open graph data', function () {
-    $this->withSeoConfig(['site_name' => null, 'description' => null, 'og_type' => null, 'og_image' => null]);
-    $this->headRoute('/page');
-
-    $this->get('/page')
-        ->assertSee('rel="canonical"', false)
-        ->assertDontSee('og:', false);
 });

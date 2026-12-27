@@ -10,9 +10,6 @@
 | without a page title the default is "{title}{separator}{site_name}", or the
 | site name alone when title is null.
 |
-| og_url: render og:url from the canonical URL on pages with Open Graph
-| data (head only emits it when og(url: ...) is set explicitly).
-|
 | canonical_strip: fnmatch patterns (eg "utm_*") removed by
 | Head::canonicalWithout(), which keeps the rest of the query string. The
 | automatic canonical (auto_canonical) always drops the whole query string.
@@ -30,7 +27,6 @@ return [
     'twitter_card' => 'summary_large_image',
     'twitter_image' => '/android-chrome-512x512.png',
     'twitter_site' => null,
-    'og_url' => true,
 
     'canonical_strip' => [],
 

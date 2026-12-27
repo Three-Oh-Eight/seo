@@ -6,11 +6,10 @@ A thin add-on for [laravel/head](https://github.com/laravel/head). Head renders 
 - **Seoable models**: `Seoable` contract, `HasSeo` trait and `Head::from($model)`.
 - **Livewire**: the `WithSeo` trait applies head data before every render.
 - **`Head::canonicalWithout()`**: a canonical that keeps the query string minus tracking parameters.
-- **`og:url`**: rendered from the resolved canonical URL.
-- **Schema types**: `SoftwareApplication`, `WebApplication` and `QAPage` builders on head's `Schema` factory.
+- **Schema types**: a `QAPage` builder, plus `SoftwareApplication` and `WebApplication` builders that extend head's with nullable setters, prices and reviews.
 - **MCP server card**: opt-in `/.well-known/mcp*` discovery routes.
 
-Requires PHP 8.5+, Laravel 13.17+ and laravel/head ^0.2. Octane safe: head keeps per-request state in a scoped binding, and this package registers everything once at boot.
+Requires PHP 8.5+, Laravel 13.17+ and laravel/head 0.4. Octane safe: head keeps per-request state in a scoped binding, and this package registers everything once at boot.
 
 ## Installation
 
@@ -43,7 +42,6 @@ return [
     'twitter_card' => 'summary_large_image',
     'twitter_image' => '/android-chrome-512x512.png', // only rendered when it differs from og_image
     'twitter_site' => null,
-    'og_url' => true,            // og:url from the canonical URL
 
     'canonical_strip' => [],     // fnmatch patterns for Head::canonicalWithout(), eg 'utm_*'
 
@@ -132,19 +130,16 @@ Head::canonicalWithout(['ref', 'sort']);  // plus these, fnmatch syntax
 
 ### og:url
 
-Head only renders `og:url` when you set it. This package renders it from the resolved canonical URL on every page that has Open Graph tags, so it follows `Head::canonical()`, route canonicals and `Head::canonicalWithout()`.
+Head renders `og:url` from the resolved canonical URL, so it follows `Head::canonical()`, route canonicals and `Head::canonicalWithout()`. Set it explicitly to override it:
 
 ```php
-Head::og(url: 'https://example.com/share');                  // override at runtime
+Head::og(url: 'https://example.com/share');                  // at runtime
 Route::get(...)->withHead(og: ['url' => 'https://...']);      // or per route
-Route::get(...)->withHead(extensions: ['ogUrl' => false]);    // turn it off for a route
 ```
-
-Set `seo.og_url` to `false` to turn it off everywhere. The tag renders after head's own tags, at the end of `@head`.
 
 ## Schema types
 
-Head ships builders for Article, BlogPosting, Event, Product, Offer, Brand, BreadcrumbList, FAQPage, Organization, Person, WebPage and WebSite. This package registers five more on the same `Schema` factory:
+Head ships builders for Article, BlogPosting, Event, Product, Offer, AggregateRating, Brand, BreadcrumbList, FAQPage, ItemList, ImageObject, Organization, Person, Place, ProfilePage, SoftwareApplication, WebApplication, WebPage and WebSite. This package registers five on the same `Schema` factory; the first two replace head's own and extend its `SoftwareApplication`:
 
 | Method | `@type` | Google rich result |
 |---|---|---|
@@ -176,7 +171,7 @@ Head::schema(Schema::softwareApplication()
     ->review('Jane Doe', 5, body: 'Does the job.', publishedAt: now()));
 ```
 
-`webApplication()` has the same methods plus `browserRequirements()`.
+`aggregateRating()` also takes head's builder: `->aggregateRating(Schema::aggregateRating()->ratingValue(4.6)->ratingCount(120))`. `webApplication()` has the same methods plus `browserRequirements()`.
 
 ### QAPage
 
@@ -200,7 +195,7 @@ Head::schema(Schema::qaPage()->question(
 ));
 ```
 
-`answerCount` defaults to the number of accepted plus suggested answers; call `->answerCount($n)` when the page shows more answers than the markup lists. Head renders every schema as its own `<script>` tag, which is what Google expects for QAPage.
+`answerCount` defaults to the number of accepted plus suggested answers; call `->answerCount($n)` when the page shows more answers than the markup lists. Head renders every schema as its own `<script>` tag, unless a page has two or more schemas and one of them has an `@id` (`->id(...)`): then they share one `@graph`.
 
 ## MCP server card
 
@@ -222,9 +217,9 @@ If the application hosts an MCP server, the package can serve its discovery docu
 
 The card is served at `/.well-known/mcp.json`, `/.well-known/mcp` and `/.well-known/mcp/server-card.json` (identical payload; the canonical path has moved between spec revisions) with hourly caching, `nosniff` and permissive CORS. Disabled by default: no routes are registered without the flag.
 
-## Upgrading from 0.4
+## Upgrading
 
-0.5 is a rewrite on top of laravel/head. See the "Upgrading from 0.4" table in [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md): "Upgrading from 0.5" for the move to head 0.4, and the "Upgrading from 0.4" table for the 0.5 rewrite on top of laravel/head.
 
 ## Testing
 

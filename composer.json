@@ -9,7 +9,7 @@
         "illuminate/routing": "^13.17",
         "illuminate/support": "^13.17",
         "illuminate/view": "^13.17",
-        "laravel/head": "~0.2.2"
+        "laravel/head": "~0.4.0"
     },
     "autoload": {
         "psr-4": {

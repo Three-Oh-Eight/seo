@@ -5,6 +5,7 @@ use Laravel\Head\Facades\Head;
 use Laravel\Head\Facades\Schema;
 use Laravel\Head\Schema\Person;
 use Laravel\Head\Schema\SchemaFactory;
+use Laravel\Head\Schema\SoftwareApplication as HeadSoftwareApplication;
 use ThreeOhEight\Seo\Schema\Answer;
 use ThreeOhEight\Seo\Schema\QaPage;
 use ThreeOhEight\Seo\Schema\Question;
@@ -71,6 +72,54 @@ it('renders the WebApplication variant with the same builder methods', function 
         ->and($schema['browserRequirements'])->toBe('Requires JavaScript.')
         ->and($schema['offers'])->toBe(['@type' => 'Offer', 'price' => '9.95', 'priceCurrency' => 'EUR'])
         ->and($schema['aggregateRating'])->toBe(['@type' => 'AggregateRating', 'ratingValue' => '4.8', 'reviewCount' => 31]);
+});
+
+it('extends head\'s SoftwareApplication builder', function () {
+    expect(Schema::softwareApplication())->toBeInstanceOf(HeadSoftwareApplication::class)
+        ->and(Schema::webApplication())->toBeInstanceOf(HeadSoftwareApplication::class);
+});
+
+it('accepts head\'s AggregateRating, ImageObject and schema references', function () {
+    $app = Schema::softwareApplication()
+        ->aggregateRating(Schema::aggregateRating()->ratingValue(4.6)->ratingCount(120))
+        ->image([Schema::imageObject()->url('https://payflo.test/app.png'), Schema::ref('https://payflo.test/#logo')]);
+
+    expect($app->toArray())->toBe([
+        '@type' => 'SoftwareApplication',
+        'aggregateRating' => ['@type' => 'AggregateRating', 'ratingValue' => 4.6, 'ratingCount' => 120],
+        'image' => [
+            ['@type' => 'ImageObject', 'url' => 'https://payflo.test/app.png'],
+            ['@id' => 'https://payflo.test/#logo'],
+        ],
+    ]);
+});
+
+it('renders schemas with an id as one graph', function () {
+    $this->headRoute('/app', fn () => Head::schema(Schema::softwareApplication()
+        ->id('https://payflo.test/#app')
+        ->name('Payflo')
+        ->set('publisher', Schema::ref('https://payflo.test/#organization'))
+    )->schema(Schema::organization()
+        ->id('https://payflo.test/#organization')
+        ->name('Three Oh Eight')
+    ));
+
+    expect(jsonLdBlocks($this->get('/app')->assertOk()->getContent()))->toBe([[
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'SoftwareApplication',
+                '@id' => 'https://payflo.test/#app',
+                'name' => 'Payflo',
+                'publisher' => ['@id' => 'https://payflo.test/#organization'],
+            ],
+            [
+                '@type' => 'Organization',
+                '@id' => 'https://payflo.test/#organization',
+                'name' => 'Three Oh Eight',
+            ],
+        ],
+    ]]);
 });
 
 it('renders a QAPage with accepted and suggested answers', function () {

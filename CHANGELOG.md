@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.0 - 2026-12-27
+
+Moves to laravel/head 0.4, which now covers part of what this package added.
+
+### Changed
+
+- Requires `laravel/head: ~0.4.0`.
+- `og:url` is now rendered by head itself. It follows the canonical URL on every page, also on pages without other Open Graph data, and sits with the other `og:` tags instead of at the end of `@head`. `Head::og(url: ...)` and `withHead(og: ['url' => ...])` still override it.
+- `Schema::softwareApplication()` and `webApplication()` extend head's new `SoftwareApplication` builder. The 0.5 methods and arguments are unchanged; `aggregateRating()` also accepts head's `AggregateRating`, and `image()` also accepts an `ImageObject` or `Schema::ref()`.
+- Head renders all schemas on a page as one `@graph` when there are two or more and at least one has an `@id` (`->id(...)`). Without an `@id`, every schema keeps its own `<script>` tag.
+
+### Removed
+
+- The `Tags\OgUrl` tag builder, the `seo.og_url` config key and the `ogUrl` route extension.
+
+### Upgrading from 0.5
+
+1. `composer require three_oh_eight/seo:^0.6 -W`. If your app requires `laravel/head` itself, set that to `~0.4.0` first.
+2. Remove `withHead(extensions: ['ogUrl' => false])` from your routes. Head throws `Unknown route head attribute [ogUrl]` when such a route renders.
+3. Remove `og_url` from a published `config/seo.php`. It no longer does anything: `og:url` always follows the canonical, and only a page without a canonical has none.
+4. In `Head::toArray()`, read `openGraph.url` instead of `ogUrl`.
+
 ## 0.5.1 - 2026-10-13
 
 ### Fixed

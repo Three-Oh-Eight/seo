@@ -3,20 +3,24 @@
 namespace ThreeOhEight\Seo\Schema;
 
 use DateTimeInterface;
+use Laravel\Head\Schema\AggregateRating;
+use Laravel\Head\Schema\ImageObject;
 use Laravel\Head\Schema\Offer;
 use Laravel\Head\Schema\Organization;
 use Laravel\Head\Schema\Person;
-use Laravel\Head\Schema\SchemaObject;
+use Laravel\Head\Schema\SchemaReference;
+use Laravel\Head\Schema\SoftwareApplication as HeadSoftwareApplication;
 use Laravel\Head\SchemaType;
 use ThreeOhEight\Seo\Schema\Concerns\SetsFilledValues;
 
 /**
  * Google's "Software app" rich result. Needs name, offers (price) and an
  * aggregateRating or review; applicationCategory and operatingSystem are
- * recommended. Null or empty input is left out.
+ * recommended. Extends head's builder with nullable setters (null or empty
+ * input is left out) and the price(), review() and softwareVersion() methods.
  */
 #[SchemaType('SoftwareApplication')]
-class SoftwareApplication extends SchemaObject
+class SoftwareApplication extends HeadSoftwareApplication
 {
     use SetsFilledValues;
 
@@ -39,9 +43,9 @@ class SoftwareApplication extends SchemaObject
     }
 
     /**
-     * @param  string|array<int, string>|null  $image
+     * @param  string|ImageObject|SchemaReference|array<int, string|ImageObject|SchemaReference>|null  $image
      */
-    public function image(string|array|null $image): static
+    public function image(string|ImageObject|SchemaReference|array|null $image): static
     {
         return $this->setFilled('image', $image);
     }
@@ -90,10 +94,11 @@ class SoftwareApplication extends SchemaObject
     }
 
     /**
-     * Google needs a ratingCount or reviewCount alongside the value.
+     * Google needs a ratingCount or reviewCount alongside the value. Head's
+     * AggregateRating is used as is, without the other arguments.
      */
     public function aggregateRating(
-        float|int|string|null $value,
+        AggregateRating|float|int|string|null $value,
         ?int $count = null,
         ?int $reviewCount = null,
         float|int|null $best = null,
@@ -101,6 +106,10 @@ class SoftwareApplication extends SchemaObject
     ): static {
         if ($value === null || $value === '') {
             return $this;
+        }
+
+        if ($value instanceof AggregateRating) {
+            return parent::aggregateRating($value);
         }
 
         return $this->set('aggregateRating', ['@type' => 'AggregateRating'] + self::withoutNulls([

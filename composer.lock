@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "187f9fa9f2dbc1fcf16cc6f54fc6472c",
+    "content-hash": "3e06f1b3fe9916d3f7a9846afc04086b",
     "packages": [
         {
             "name": "brick/math",
@@ -1291,16 +1291,16 @@
         },
         {
             "name": "laravel/head",
-            "version": "v0.2.2",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/head.git",
-                "reference": "09e88a09c0ca08533be94863a4d3e95016b6d88f"
+                "reference": "3f0bcdc03ffcdfa4c7210718ac55b43e26485f2b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/head/zipball/09e88a09c0ca08533be94863a4d3e95016b6d88f",
-                "reference": "09e88a09c0ca08533be94863a4d3e95016b6d88f",
+                "url": "https://api.github.com/repos/laravel/head/zipball/3f0bcdc03ffcdfa4c7210718ac55b43e26485f2b",
+                "reference": "3f0bcdc03ffcdfa4c7210718ac55b43e26485f2b",
                 "shasum": ""
             },
             "require": {
@@ -1358,7 +1358,8 @@
                 "issues": "https://github.com/laravel/head/issues",
                 "source": "https://github.com/laravel/head"
             },
-            "time": "2026-08-26T18:54:37+00:00"
+            "time": "2026-12-21T21:02:11+00:00",
+            "published-time": "2026-12-21T21:02:33+00:00"
         },
         {
             "name": "laravel/prompts",
@@ -10173,5 +10174,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
